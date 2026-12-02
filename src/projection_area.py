@@ -102,6 +102,7 @@ class ProjectionAreaDetector:
         color = (0, 200, 255) if self.locked else (0, 255, 0)
         cv2.polylines(img, [pts], True, color, 2, cv2.LINE_AA)
         for i, (x, y) in enumerate(pts):
-            cv2.circle(img, (int(x), int(y)), 6, color, -1, cv2.LINE_AA)
-            cv2.putText(img, str(i + 1), (int(x) + 8, int(y) - 8),
+            cv2.circle(img, (int(x), int(y)), 10, color, -1, cv2.LINE_AA)
+            cv2.circle(img, (int(x), int(y)), 10, (0, 0, 0), 1, cv2.LINE_AA)
+            cv2.putText(img, str(i + 1), (int(x) + 13, int(y) - 8),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2, cv2.LINE_AA)

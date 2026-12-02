@@ -15,7 +15,7 @@ import numpy as np
 
 UP, DOWN, LEFT, RIGHT = (0, -1), (0, 1), (-1, 0), (1, 0)
 
-BG = (20, 20, 20)
+BG = (230, 190, 100)   # light blue (BGR: R=100 G=190 B=230)
 BORDER = (255, 255, 255)
 SNAKE_HEAD = (80, 255, 120)
 SNAKE_BODY = (40, 190, 80)

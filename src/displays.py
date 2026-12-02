@@ -192,15 +192,24 @@ class ProjectorWindow:
         self._saved = None  # (style mask, frame, level) before covering the projector on macOS
         cv2.namedWindow(name, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(name, *size)
-        cv2.moveWindow(name, screen.x if screen else 80, screen.y if screen else 80)
-        self._want_fullscreen = screen is not None
+        if screen is not None:
+            cv2.moveWindow(name, screen.x, screen.y)
+            if not IS_MAC:
+                # On Windows/Linux: set fullscreen before the first imshow so the
+                # window goes straight to the projector without flashing on the main screen.
+                cv2.setWindowProperty(name, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+                self.fullscreen = True
+        else:
+            cv2.moveWindow(name, 80, 80)
 
     def show(self, image: np.ndarray) -> None:
         cv2.imshow(self.name, image)
         if not self._shown:
             self._shown = True
-            if self._want_fullscreen:
-                self.toggle_fullscreen()
+            # macOS: cv2.WINDOW_FULLSCREEN doesn't work on secondary displays; use AppKit.
+            if IS_MAC and self.screen is not None and self.screen.native is not None:
+                self._mac_cover(self.screen.native, True)
+                self.fullscreen = True
 
     def toggle_fullscreen(self) -> None:
         on = not self.fullscreen

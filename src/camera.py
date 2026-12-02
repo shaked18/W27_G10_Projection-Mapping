@@ -81,14 +81,26 @@ class CameraStream:
                 f"Could not open camera index {self.index}. "
                 "Run with --list-cameras to see available devices.")
 
-        # Order matters on V4L2: set the pixel format before the resolution.
         # MJPG lets USB 2.0 cameras run high resolutions at full frame rate.
+        # Order matters and differs per backend: V4L2 needs the pixel format
+        # before the resolution, but DirectShow (Windows) drops it when the
+        # resolution changes afterwards (camera falls back to raw YUY2, ~8 fps
+        # at 720p). Setting it both before and after works on all backends.
+        fourcc = cv2.VideoWriter_fourcc(*"MJPG")
         if self.mjpg:
-            cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+            cap.set(cv2.CAP_PROP_FOURCC, fourcc)
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.req_width)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.req_height)
         cap.set(cv2.CAP_PROP_FPS, self.req_fps)
+        if self.mjpg:
+            cap.set(cv2.CAP_PROP_FOURCC, fourcc)
         cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # ignored by some backends; the thread handles it
+        # Disable autofocus — prevents the camera from refocusing on the bright
+        # projected image every time the game background colour changes.
+        cap.set(cv2.CAP_PROP_AUTOFOCUS, 0)
+        # Try to lock auto-exposure so v_rise comparisons stay consistent.
+        # 0.25 = manual mode on DirectShow (Windows); silently ignored if unsupported.
+        cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.25)
 
         ok, frame = cap.read()
         if not ok or frame is None:
