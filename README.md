@@ -14,9 +14,8 @@ This project uses a projector and a camera to create interactive experiences tha
 ## ESP32 SDK version used in this project: 
 
 ## Arduino/ESP32 libraries used in this project:
-* XXXX - version XXXXX
-* XXXX - version XXXXX
-* XXXX - version XXXXX
+- WiFi (built-in with esp32 Arduino core)
+- WiFiUdp (built-in with esp32 Arduino core)
 
 ## Connection diagram:
 
