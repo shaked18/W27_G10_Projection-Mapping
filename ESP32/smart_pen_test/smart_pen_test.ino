@@ -2,11 +2,11 @@
 #include <WiFiUdp.h>
 
 // WiFi it has been tested for
-const char *ssid = "kh17822";
-const char *password = "17817822";
+const char* ssid = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
 
-// Address of IPv4 for computer (We chose the ip in the same subnetwork as esp32)
-const char* pc_ip = "192.168.1.16"; 
+// Address of IPv4 for computer (We chose the ip in the same subnetwork as esp32) 
+const char* pc_ip = "192.168.1.100";
 const uint16_t pc_port = 5005;
 
 const int TOUCH_PIN = 27;
