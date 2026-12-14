@@ -1,16 +1,10 @@
 ## This folder contains Validation tests done to check sensors/hardware parts
 
-Report: `UNIT TESTS REPORT - Projection Mapping - GROUP 10.docx`
-
-Run from the repo root (needs `pip install -r src/requirements.txt`).
+Report: `UNIT TESTS REPORT - Projection Mapping - GROUP 10 (updated).docx`
 
 | Test | Needs | Command |
 |---|---|---|
-| Software modules (games, detectors) | nothing | `python "Unit Tests/test_software_units.py"` |
-| USB camera + USB video stream | camera | `python "Unit Tests/camera_test.py" --camera N` (add `--no-mjpg` for raw) |
-| Projector / HDMI extended display | projector in *Extend* mode | `python "Unit Tests/projector_display_test.py"` |
-| Projected-area detection | camera + projector | `python "Unit Tests/projection_area_test.py" --camera N` |
-| Physical object detection | camera + projector + a box | `python "Unit Tests/obstacle_detection_test.py" --camera N` |
-| End-to-end latency | camera aimed at projection | `python "Unit Tests/latency_test.py" --camera N` |
+| Smart pen (ESP32 -> PC over UDP, port 5005) | ESP32 running `ESP32/smart_pen_test` | `python "Unit Tests/smart_pen_test.py"` |
 
-`python "Unit Tests/camera_test.py" --list` shows the available camera indices.
+The camera, projector, projection-area, obstacle, latency and software tests belonged to the
+Python/OpenCV version. They moved to `legacy/python-opencv/tests/` (see `legacy/README.md`).

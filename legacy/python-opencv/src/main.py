@@ -6,13 +6,15 @@ Two windows:
   "Projector" — fullscreen on the projector; shows the menu / active game.
 
 Keys
-  1 / 2        select game from menu (or use arrows + Enter)
+  1 / 2 / 3    select game from menu (or use arrows + Enter)
   Esc          return to menu from any game
   q            quit
 
 Snake keys:  arrows steer  |  Space pause  |  Enter / n new game
 Breakout keys: mouse (or ←→) moves paddle  |  Space launch  |  Enter new game
                c  calibrate camera obstacles (remove objects then press c)
+Draw:          draw with the smart pen  |  c / Enter  clear
+               (lock the area with l first; pen sizes are in pen_config.py)
 
 Camera / detection keys (always active):
   w  white screen        d  toggle detection    l  lock area
@@ -30,11 +32,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+import pen_config
+from aruco_localizer import ArucoDetector
 from breakout import BG as BREAKOUT_BG, BreakoutGame
 from camera import CameraStream, list_cameras
 from camera_obstacles import CameraObstacleDetector
 from displays import ProjectorWindow, find_projector
 from projection_area import ProjectionAreaDetector
+from smart_pen import DrawingCanvas, PenButton
 from snake import DOWN, LEFT, RIGHT, UP, SnakeGame
 
 WINDOW           = "Camera"
@@ -47,7 +52,7 @@ ARROWS = {
 }
 ROOT = Path(__file__).resolve().parent
 
-GAMES = ["Snake", "Breakout"]
+GAMES = ["Snake", "Breakout", "Draw"]
 
 
 def parse_size(text: str) -> tuple[int, int]:
@@ -110,6 +115,15 @@ class App:
         self.snake      = SnakeGame(*proj_size)
         self.breakout   = BreakoutGame(*proj_size)
         self.obs_det    = CameraObstacleDetector()
+        self.canvas     = DrawingCanvas(*proj_size)
+        self.pen_loc    = ArucoDetector(pen_config)
+        self.pen_tip: np.ndarray | None = None   # camera pixels
+        self.pen_down   = False
+        try:
+            self.pen_button = PenButton(pen_config.PEN_UDP_PORT)
+        except OSError as e:
+            self.pen_button = None
+            print(f"Smart pen disabled, UDP port {pen_config.PEN_UDP_PORT} unavailable: {e}")
         self._game_frame:   np.ndarray | None = None
         self._calibrate_at: float | None      = None  # perf_counter target for auto-cal
 
@@ -120,7 +134,7 @@ class App:
         self._last_obs_time:        float            = 0.0
         self._OBS_PERSIST = 2.0
 
-        # State machine: 'menu' | 'snake' | 'breakout'
+        # State machine: 'menu' | 'snake' | 'breakout' | 'draw'
         self.state    = 'menu'
         self.menu_sel = 0   # index into GAMES
 
@@ -147,8 +161,8 @@ class App:
             (tw, _), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 1.4, 2)
             txt(label, ((w - tw) // 2, h // 2 - 10 + i * 70), 1.4, 2, color)
 
-        txt("arrows / 1-2 to select   Enter to start",
-            (w // 2 - 320, h // 2 + 160), 0.75, 1, (180, 180, 180))
+        txt("arrows / 1-3 to select   Enter to start",
+            (w // 2 - 320, h // 2 + 210), 0.75, 1, (180, 180, 180))
         return img
 
     # ------------------------------------------------------------------ projector
@@ -162,6 +176,8 @@ class App:
             img = self._render_menu()
         elif self.state == 'snake':
             img = self.snake.render()
+        elif self.state == 'draw':
+            img = self.canvas.img
         else:  # breakout
             img = self.breakout.render()
             self._game_frame = img
@@ -206,6 +222,12 @@ class App:
                 self.breakout.set_obstacles(self._persist_contours)
                 self.redraw = True
 
+        if self.state == 'draw':
+            self.pen_tip  = self.pen_loc.find_tip(frame)
+            self.pen_down = self.pen_button is not None and self.pen_button.pressed()
+            if self.canvas.update(self.pen_tip, self.detector.corners, self.pen_down):
+                self.redraw = True
+
         img = frame.copy()
         if self.detect_on:
             self.detector.draw(img, self.dim_outside)
@@ -216,6 +238,12 @@ class App:
             cv2.fillPoly(overlay, self._persist_cam_contours, (200, 80, 255))
             cv2.addWeighted(overlay, 0.35, img, 0.65, 0, img)
             cv2.drawContours(img, self._persist_cam_contours, -1, (220, 120, 255), 2, cv2.LINE_AA)
+
+        # Cross where the pen tip is computed to be (green = pressed)
+        if self.state == 'draw' and self.pen_tip is not None:
+            x, y = (int(v) for v in np.clip(self.pen_tip, -10000, 10000))
+            cv2.drawMarker(img, (x, y), (0, 255, 0) if self.pen_down else (0, 0, 255),
+                           cv2.MARKER_CROSS, 24, 2, cv2.LINE_AA)
 
         if self.show_hud:
             self._draw_hud(img)
@@ -242,8 +270,15 @@ class App:
             keys = f"{cal}  |  drag corners  d l o r  q"
         elif self.state == 'snake':
             keys = "arrows steer  Space pause  Enter new  |  drag corners  d l o r  f h s  q"
+        elif self.state == 'draw':
+            if self.pen_button is None or not self.pen_button.connected:
+                touch = "NO SIGNAL from pen"
+            else:
+                touch = "pen DOWN" if self.pen_down else "pen up"
+            marker = "marker seen" if self.pen_tip is not None else "marker NOT seen"
+            keys = f"{touch}, {marker}  |  c clear  |  drag corners  d l o r  q"
         else:
-            keys = "1 Snake  2 Breakout  |  drag corners  d l o r  f h s  q"
+            keys = "1 Snake  2 Breakout  3 Draw  |  drag corners  d l o r  f h s  q"
 
         lines = [
             area,
@@ -336,6 +371,8 @@ class App:
                 self._start_game(0)
             elif key == ord("2"):
                 self._start_game(1)
+            elif key == ord("3"):
+                self._start_game(2)
             elif code in ARROWS:
                 d = ARROWS[code]
                 if d == UP:
@@ -380,6 +417,12 @@ class App:
                 self.redraw = True
                 print("Recalibrating — keep surface clear for 2 s...")
 
+        # ---- draw ----
+        elif self.state == 'draw':
+            if key in (ord("c"), 13, 10):
+                self.canvas.clear()
+                self.redraw = True
+
         return True
 
     def _start_game(self, idx: int) -> None:
@@ -389,6 +432,8 @@ class App:
         self._game_frame = None
         if self.state == 'snake':
             self.snake.reset()
+        elif self.state == 'draw':
+            self.canvas.clear()
         elif self.state == 'breakout':
             self.breakout.reset()
             self._persist_contours     = []
@@ -443,6 +488,8 @@ class App:
                 print(self.cam.error, file=sys.stderr)
         finally:
             self.cam.stop()
+            if self.pen_button is not None:
+                self.pen_button.close()
             cv2.destroyAllWindows()
 
 

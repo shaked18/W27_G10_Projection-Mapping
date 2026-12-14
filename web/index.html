@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Projection – Group 10</title>
+    <style>
+      html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+      canvas { display: block; }
+      /* Camera stream used for marker detection: processed off-screen, never projected. */
+      #camera { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <video id="camera" playsinline muted></video>
+
+    <!-- Vendor libraries (pinned local copies, see vendor/LICENSES.md) -->
+    <script src="vendor/p5.min.js"></script>
+    <script src="vendor/p5.mapper.min.js"></script>
+    <script src="vendor/aruco/cv.js"></script>
+    <script src="vendor/aruco/aruco.js"></script>
+
+    <!-- App: plain scripts, loaded in dependency order -->
+    <script src="src/config.js"></script>
+    <script src="src/calibration/homography.js"></script>
+    <script src="src/camera.js"></script>
+    <script src="src/calibration/markerCalibration.js"></script>
+    <script src="src/pen/penGeometry.js"></script>
+    <script src="src/pen/pen.js"></script>
+    <script src="src/gameRegistry.js"></script>
+    <script src="src/wall.js"></script>
+    <script src="src/snapping.js"></script>
+    <script src="src/surfaces.js"></script>
+    <script src="src/media.js"></script>
+    <script src="src/games/pulse.js"></script>
+    <script src="src/games/snake.js"></script>
+    <script src="src/games/breakout.js"></script>
+    <script src="src/games/media.js"></script>
+    <script src="src/games/draw.js"></script>
+    <script src="src/gameManager.js"></script>
+    <script src="src/layout.js"></script>
+    <script src="src/bus.js"></script>
+    <script src="src/remote.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>
