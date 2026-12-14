@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Control – Projection Mapping</title>
+    <link rel="stylesheet" href="src/control/control.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Projection Mapping</h1>
+      <span class="badge" id="conn">Projector: connecting…</span>
+    </header>
+
+    <main id="app" class="disconnected">
+      <section class="card" id="camera">
+        <div class="card-head">
+          <h2>Camera calibration</h2>
+          <span class="status" id="cam-status"></span>
+        </div>
+        <img id="preview" alt="Camera view" hidden />
+        <p class="hint" id="cam-hint"></p>
+        <div class="row">
+          <button data-act="cameraCalibration">Run camera calibration</button>
+          <button data-act="skipCalibration" id="skip" hidden>Skip</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Game</h2>
+          <select id="game" class="setup-only" title="Game on the wall"></select>
+          <span id="game-name" class="playing-only"></span>
+        </div>
+        <p class="hint" id="game-desc"></p>
+        <p class="problem setup-only" id="problem" hidden></p>
+        <p class="keys playing-only" id="game-help"></p>
+      </section>
+
+      <section class="card" id="draw-card" hidden>
+        <div class="card-head">
+          <h2>Draw</h2>
+          <label class="check"><input type="checkbox" id="pen-view" /> Pen camera</label>
+        </div>
+        <ul class="pen-status" id="pen-status"></ul>
+        <img id="pen-preview" alt="Pen camera" hidden />
+        <div class="swatches" id="swatches"></div>
+        <div class="sizes" id="sizes"></div>
+        <div class="row">
+          <button data-draw="eraser" id="eraser">Eraser</button>
+          <button data-draw="undo">Undo</button>
+          <button data-draw="clear">Clear</button>
+          <button data-draw="save">Save picture</button>
+        </div>
+        <div class="row board">
+          <span>Board</span>
+          <select id="board">
+            <option value="black">Black</option><option value="dark">Dark grey</option><option value="white">White</option>
+          </select>
+        </div>
+        <p class="hint">Draw with the pen on the <b>Canvas</b> shapes (or with the mouse on the projector
+          screen). Touch the projected <b>Tool bar</b> with the pen to change colour or size. The tool bar
+          is always there: drag its corners on the projector screen to move or resize it.</p>
+      </section>
+
+      <section class="card" id="media-card" hidden>
+        <h2>Media</h2>
+        <div class="tabs">
+          <button data-panel="file" title="An image or video from this computer">📁 File</button>
+          <button data-panel="search" title="Search free images and videos">🔍 Search</button>
+          <button data-panel="link" title="Paste the address of an image or video">🔗 Link</button>
+          <button data-panel="camera" title="A live camera">📷 Camera</button>
+        </div>
+        <input type="file" id="media-file" accept="image/*,video/*" multiple hidden />
+        <div class="panel" id="panel-search" hidden>
+          <form class="row" id="search-form">
+            <input id="search-q" placeholder="Search, e.g. ocean waves" autocomplete="off" />
+            <select id="search-type"><option value="image">Images</option><option value="video">Videos</option></select>
+            <button type="submit">Search</button>
+          </form>
+          <p class="hint">Free to use: Wikimedia Commons and Openverse.
+            <a href="#" id="google">Search Google Images ↗</a>, then right-click a picture → "Copy image
+            address" and paste it under 🔗 Link.</p>
+          <div class="results" id="results"></div>
+        </div>
+        <div class="panel" id="panel-link" hidden>
+          <form class="row" id="link-form">
+            <input id="link-url" placeholder="https://…/picture.jpg or video.mp4" autocomplete="off" />
+            <button type="submit">Add</button>
+          </form>
+        </div>
+        <div class="panel" id="panel-camera" hidden>
+          <div class="row">
+            <select id="camera-select"></select>
+            <button id="camera-add">Add camera</button>
+          </div>
+        </div>
+        <p class="busy" id="media-busy" hidden></p>
+        <ul class="sources" id="sources"></ul>
+        <p class="hint">Choose each shape's source under <b>On the wall</b>. Shapes with the same source
+          show the same media: <b>Span</b> spreads one picture over all of them, <b>Copy</b> shows the
+          whole picture on each.</p>
+      </section>
+
+      <section class="card setup-only">
+        <h2>Add a shape</h2>
+        <div class="palette" id="palette"></div>
+        <p class="hint">Then drag its corners with the mouse <b>on the projector screen</b> to fit the
+          object. Drag inside a shape to move it. Points close to another shape's point snap onto
+          it (hold <b>Alt</b> to place freely).</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>On the wall</h2>
+          <span class="checks setup-only">
+            <label class="check"><input type="checkbox" id="snap" /> Snap points</label>
+            <label class="check"><input type="checkbox" id="outlines" /> Show outlines</label>
+          </span>
+        </div>
+        <ul class="shapes" id="shapes"></ul>
+      </section>
+
+      <section class="card setup-only">
+        <h2>Layout</h2>
+        <p class="hint">Saved automatically on the projector. Export it to keep a copy or move it to
+          another computer (put it in <code>web/maps/layout.json</code> to make it the default).</p>
+        <div class="row">
+          <button data-act="exportLayout">Export layout</button>
+          <button data-act="importLayout">Import layout</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden />
+        </div>
+      </section>
+
+      <button class="start" id="start" data-act="start">▶ Start game</button>
+      <p class="hint center">Keyboard: Enter start · Esc stop · while playing, the game's keys work here too</p>
+    </main>
+
+    <script src="src/bus.js"></script>
+    <script src="src/control/control.js"></script>
+  </body>
+</html>

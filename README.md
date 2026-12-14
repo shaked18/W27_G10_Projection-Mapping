@@ -1,9 +1,13 @@
 ## Projection Mapping Project by : Shiraz Shmulman, Matan Gerstman, Shaked Adi
   
 ## Details about the project
-This project uses a projector and a camera to create interactive experiences that connect the physical and digital worlds in real-time. It features a mixed-reality version of the classic game Breakout, where physical items become part of the game. Additionally, the system includes a smart pen that converts physical drawing actions into live digital projections.
+This project uses a projector and a camera to create interactive experiences that connect the physical and digital worlds in real-time. A web app (p5.js + p5.mapper) hosts several mini-games that are projection-mapped onto real objects and walls: each game is warped onto a shape (quad, triangle, polygon or Bezier curve) calibrated to the object. At startup the projector shows ArUco markers so the camera can find where the projection is. Additionally, the system includes a smart pen that converts physical drawing actions into live digital projections.
+
+Quick start: projector in Extend mode, USB camera plugged in, then `python web/launch.py`: the projection opens fullscreen on the projector and the controls in a window on the laptop. See [web/README.md](web/README.md).
  
 ## Folder description :
+* web: the projection-mapping web app (games, shape calibration, camera marker calibration).
+* legacy: archived first version (Python/OpenCV desktop app with Breakout and Snake) and its tests.
 * ESP32: source code for the esp side (firmware).
 * Documentation: wiring diagram + basic operating instructions
 * Unit Tests: tests for individual hardware components (input / output devices)
